@@ -124,6 +124,22 @@ internal class AnyValueTransformTest {
     }
 
     @Test
+    fun testDeepAcyclicValueDoesNotOverflowTheStackAboveDefaultDepth() {
+        val depth = 20_000
+        var value: AnyValue = AnyValue.StringValue("leaf")
+        repeat(depth) { value = AnyValue.ListValue(listOf(value)) }
+        val transformed = value.transform(maxDepth = depth + 1)
+        var observed = transformed
+        var levels = 0
+        while (observed is AnyValue.ListValue) {
+            observed = observed.value.single()
+            levels++
+        }
+        assertEquals(depth, levels)
+        assertEquals(AnyValue.StringValue("leaf"), observed)
+    }
+
+    @Test
     fun testCycleCheckRemainsIndependentOfMaxDepth() {
         val listValues = mutableListOf<AnyValue>(AnyValue.StringValue("a"))
         val list = AnyValue.ListValue(listValues)
